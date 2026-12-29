@@ -40,10 +40,6 @@ export const useClient = (c: Anthropic) => {
   client = c;
 };
 
-// Refusals on Sonnet 5.5 fall back to another model on the server. Switched off
-// for the process if a gateway rejects the parameter.
-let fallbacksAllowed = true;
-
 export interface AgentInput {
   run: Run;
   ctx: RunContext;
@@ -209,8 +205,7 @@ export async function runAgent(input: AgentInput): Promise<Outcome> {
   let web: boolean | undefined;
 
   for (let round = 0, retries = 0; round < MAX_ROUNDS; round++) {
-    const fallbacks = fallbacksAllowed && s.model === "claude-sonnet-5-5";
-    const models = fallbacks ? [s.model, "claude-opus-5-5"] : [s.model];
+    const models = [s.model];
     const day = localDay(new Date(), s.timezone);
     const worstFor = (withWeb: boolean) =>
       worstCaseUsd(models, {
@@ -247,7 +242,6 @@ export async function runAgent(input: AgentInput): Promise<Outcome> {
           messages,
           cache_control: { type: "ephemeral" },
           output_config: { effort: EFFORT[mode] },
-          ...(fallbacks ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
         },
         { signal: ctx.signal },
       );
@@ -260,13 +254,6 @@ export async function runAgent(input: AgentInput): Promise<Outcome> {
       }
       response = await stream.finalMessage();
     } catch (err) {
-      if (fallbacks && err instanceof Anthropic.BadRequestError && /fallback/i.test(err.message)) {
-        console.warn("Refusal fallbacks rejected; continuing without them:", err.message);
-        fallbacksAllowed = false;
-        await settle(db, day, worst, 0);
-        round--;
-        continue;
-      }
       // A refused request (rate limit, overload) isn't billed: release and try
       // again, a little later. A lost connection keeps its reservation, since
       // its cost is unknown.
