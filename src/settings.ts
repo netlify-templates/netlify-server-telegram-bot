@@ -6,7 +6,7 @@ import { personaById } from "./personas.ts";
 // fresh install works before anything is saved.
 
 export const MODELS = [
-  { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5 (better answers)" },
+  { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6 (better answers)" },
   { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 (cheaper, faster)" },
 ] as const;
 
@@ -42,6 +42,7 @@ export async function getSettings(q: Queryable): Promise<Settings> {
   const preset = personaById(s.persona?.preset);
   return {
     timezone: s.timezone ?? "UTC",
+    // Saved Sonnet 5.5 settings resolve to the current default like any retired selection.
     model: MODELS.some((m) => m.id === s.model) ? s.model! : MODELS[0].id,
     dailyCapUsd: typeof s.daily_cap_usd === "number" ? s.daily_cap_usd : 2,
     persona: { preset: preset.id, name: s.persona?.name || preset.name, soul: s.persona?.soul || preset.soul },
