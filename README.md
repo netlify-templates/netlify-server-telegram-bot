@@ -45,7 +45,7 @@ Before you connect Telegram, reminders and reports show up in the console, and a
 
 ## What it costs
 
-- The model is Claude Sonnet 5.5 by default. Haiku 5.5 is a cheaper option in Settings.
+- The model is Claude Sonnet 5.6 by default. Haiku 5.5 is a cheaper option in Settings.
 - A web search costs about $0.007. Reading a page has no fee of its own, only the tokens it adds.
 - There's a daily spending cap, $2 by default, which you can change in Settings. Before each model call and each search, the assistant sets aside the most that call could cost, and if that would pass the cap, it doesn't make the call. Close to the cap, it answers without the web. A scheduled job that hits the cap waits for the next day.
 - The cap can be passed only by usage the API doesn't report back, or by a large PDF read in one go (the limit on page size doesn't cover PDFs).
