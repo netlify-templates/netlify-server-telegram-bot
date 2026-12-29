@@ -19,7 +19,7 @@ let replies: Partial<Anthropic.Beta.BetaMessage>[] = [];
 
 const reply = (content: any[], stop_reason = "end_turn"): Partial<Anthropic.Beta.BetaMessage> => ({
   id: "msg",
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   role: "assistant",
   content,
   stop_reason: stop_reason as any,
@@ -59,6 +59,7 @@ beforeEach(async () => {
     await db.execute(sql.raw(`delete from ${table}`));
   }
   await setSetting(db, "daily_cap_usd", 2);
+  await db.execute(sql`delete from settings where key = 'model'`);
 });
 
 /** Runs the agent as the queue would, so changes go through act(). `before` can tamper with the claimed run first. */
@@ -95,6 +96,28 @@ async function run(
 const offered = (call: any) => call.tools.map((tool: any) => tool.name);
 
 describe("the agent", () => {
+  it("uses the new default for fresh installs and saved Sonnet 5.5 settings", async () => {
+    replies = [reply([text("hi")]), reply([text("hi again")])];
+    await run("live");
+    await setSetting(getDb(), "model", "claude-sonnet-5-5");
+    await run("live");
+    expect(calls.map((call) => call.model)).toEqual(["claude-sonnet-5-6", "claude-sonnet-5-6"]);
+    expect(calls.every((call) => call.fallbacks === undefined)).toBe(true);
+  });
+
+  it("preserves an explicit Haiku selection", async () => {
+    await setSetting(getDb(), "model", "claude-haiku-5-5");
+    replies = [{ ...reply([text("hi")]), model: "claude-haiku-5-5" }];
+    expect(await run("live")).toEqual({ status: "done", text: "hi" });
+    expect(calls[0].model).toBe("claude-haiku-5-5");
+  });
+
+  it("does not retry a model refusal on another model", async () => {
+    replies = [reply([], "refusal")];
+    expect(await run("live")).toEqual({ status: "done", text: "I can't help with that one." });
+    expect(calls).toHaveLength(1);
+  });
+
   it("makes a change in a clean live run, recorded in actions", async () => {
     replies = [reply([toolUse("remember", { content: "Likes oat milk" })], "tool_use"), reply([text("Got it.")])];
     expect(await run("live")).toEqual({ status: "done", text: "Got it." });
