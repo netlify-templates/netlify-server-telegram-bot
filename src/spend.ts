@@ -10,15 +10,17 @@ import { type Queryable, rowCount, rows } from "./db.ts";
 
 /** Dollars per million tokens. Cache writes are the 5-minute kind (1.25x input). */
 export const PRICES: Record<string, { input: number; output: number; cacheWrite: number; cacheRead: number }> = {
-  "claude-sonnet-5-5": { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.2 },
-  // Prompts over 100K tokens cost twice as much on Haiku 5.5; the starter's stay far below that.
+  "claude-sonnet-5-6": { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
+  "claude-sonnet-5-5": { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
+  // Base Haiku 5.5 rates; long-context requests above 100K have separate pricing.
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 },
-  // A refusal fallback can be served by a stronger model; Opus is the priciest it routes to.
+  // Keep known returned-model rates, including the previous generation.
+  "claude-opus-5-6": { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
   "claude-opus-5-5": { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
 };
 export const WEB_SEARCH_USD = 0.01; // $10 per 1,000 searches
 
-const priceOf = (model: string) => PRICES[model] ?? PRICES["claude-opus-5-5"];
+const priceOf = (model: string) => PRICES[model] ?? PRICES["claude-opus-5-6"];
 
 /** A deliberately high estimate of a request's input tokens: about 3 bytes of JSON per token, plus images. */
 export function estimateInputTokens(request: unknown, images = 0): number {
